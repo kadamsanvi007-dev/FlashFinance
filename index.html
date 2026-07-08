@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#534AB7">
+<title>FlashFinance</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FlashFinance">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+  :root{
+    --bg:#F3F2F8; --panel:#FFFFFF; --panel2:#F4F4F7; --ink:#1C1B22; --ink2:#5A5866; --ink3:#908FA0;
+    --line:#E6E5EE; --line2:#D6D5E0; --purple:#534AB7; --purpleSoft:#EEEDFE; --purpleDeep:#3B349C;
+    --radius-lg:18px; --radius-md:12px;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; padding:0; }
+  body{ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px; }
+  button{ font-family:inherit; }
+  .sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  .frame{ width:100%; max-width:430px; }
+  .device{ background:var(--panel); border-radius:var(--radius-lg); border:1px solid var(--line); overflow:hidden; min-height:600px; display:flex; flex-direction:column; box-shadow:0 12px 40px rgba(40,36,80,0.12); }
+  .topbar{ background:var(--purple); padding:14px 16px; display:flex; align-items:center; justify-content:space-between; }
+  .brand{ display:flex; align-items:center; gap:8px; color:#EEEDFE; font-weight:600; font-size:15px; }
+  #streakChip{ position:relative; cursor:help; color:#EEEDFE; font-size:13px; font-weight:600; display:inline-flex; align-items:center; gap:5px; }
+  #streakChip .tip{ visibility:hidden; opacity:0; transition:opacity .15s; position:absolute; top:130%; right:0; width:200px; background:#2C2C2A; color:#fff; font-size:11.5px; font-weight:400; line-height:1.5; padding:9px 11px; border-radius:var(--radius-md); z-index:20; text-align:left; }
+  #streakChip:hover .tip, #streakChip:focus .tip{ visibility:visible; opacity:1; }
+  #streakChip .tip::after{ content:''; position:absolute; bottom:100%; right:14px; border:6px solid transparent; border-bottom-color:#2C2C2A; }
+  #screen{ flex:1; padding:18px 16px; overflow-y:auto; }
+  @keyframes fadeUp{ from{ opacity:0; transform:translateY(6px);} to{ opacity:1; transform:translateY(0);} }
+  .anim{ animation:fadeUp .28s ease; }
+  .navbar{ display:flex; border-top:1px solid var(--line); background:var(--panel2); }
+  .navbtn{ flex:1; border:none; border-top:2px solid transparent; border-radius:0; background:transparent; padding:9px 0; font-size:11px; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; color:var(--ink2); transition:color .15s, background .15s; }
+  .navbtn i{ font-size:19px; }
+  button.solid{ background:var(--purple); color:#fff; border:none; border-radius:var(--radius-md); cursor:pointer; }
+  button.ghost{ background:var(--panel); color:var(--ink); border:1px solid var(--line2); border-radius:var(--radius-md); cursor:pointer; }
+  .tile{ width:100%; text-align:left; cursor:pointer; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius-md); padding:14px; margin-bottom:10px; display:flex; align-items:center; gap:13px; }
+  .tile:hover{ border-color:var(--line2); }
+  .chev{ font-size:18px; color:var(--ink3); }
+  .flip-scene{ perspective:1400px; }
+  .flip-card{ position:relative; width:100%; min-height:230px; transform-style:preserve-3d; transition:transform .55s cubic-bezier(.4,.2,.2,1); cursor:pointer; }
+  .flip-card.is-flipped{ transform:rotateY(180deg); }
+  .flip-face{ position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; background:var(--panel); border-radius:var(--radius-lg); box-shadow:0 1px 3px rgba(0,0,0,.05); padding:24px 20px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; overflow:auto; }
+  .flip-front{ border:1px solid var(--line2); }
+  .flip-back{ transform:rotateY(180deg); }
+  .rate-btn{ flex:1; min-width:0; padding:13px 0; font-size:16px; font-weight:700; cursor:pointer; border:1px solid var(--line2); background:var(--panel); border-radius:8px; }
+  .toast{ position:fixed; bottom:18px; left:50%; transform:translateX(-50%) translateY(20px); background:#2C2C2A; color:#fff; font-size:12.5px; padding:9px 16px; border-radius:20px; opacity:0; transition:opacity .25s, transform .25s; z-index:50; pointer-events:none; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  #installBtn{ display:none; align-items:center; gap:6px; background:#fff; color:var(--purple); border:none; border-radius:20px; padding:6px 13px; font-size:12.5px; font-weight:700; cursor:pointer; }
+  #installBanner{ display:none; align-items:center; gap:10px; background:var(--purpleSoft); border:1px solid #D9D6F5; border-radius:var(--radius-md); padding:11px 13px; margin:0 0 4px; font-size:12.5px; color:var(--ink); line-height:1.45; }
+  #installBanner button{ margin-left:auto; }
+  @media (prefers-reduced-motion: reduce){ .anim{ animation:none; } .flip-card{ transition:none; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="device">
+    <div class="topbar">
+      <div class="brand"><i class="ti ti-building-bank" style="font-size:20px;color:#EEEDFE;"></i><span>FlashFinance</span></div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button id="installBtn" onclick="window.__install()"><i class="ti ti-download" style="font-size:15px;"></i>Install</button>
+        <span id="streakChip" tabindex="0"><i class="ti ti-flame" style="font-size:16px;color:#FFB454;"></i><span id="streakVal">1</span><span class="tip">Study streak — days in a row you've studied. Builds as you study on consecutive days.</span></span>
+      </div>
+    </div>
+    <div id="screen"></div>
+    <div class="navbar" id="navbar">
+      <button class="navbtn" data-screen="home"><i class="ti ti-home"></i><span class="navlbl">Home</span></button>
+      <button class="navbtn" data-screen="match"><i class="ti ti-grid-dots"></i><span class="navlbl">Match</span></button>
+      <button class="navbtn" data-screen="quiz"><i class="ti ti-list-check"></i><span class="navlbl">Quiz</span></button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+// Inline SVG icons (Tabler-style, MIT). Replaces the CDN font so the app works fully offline.
+var ICONS = {
+  'ti-home':'<path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/>',
+  'ti-grid-dots':'<path d="M5 5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M12 5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M19 5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M5 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M19 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M5 19m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M12 19m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M19 19m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/>',
+  'ti-list-check':'<path d="M3.5 5.5l1.5 1.5l2.5 -2.5"/><path d="M3.5 11.5l1.5 1.5l2.5 -2.5"/><path d="M3.5 17.5l1.5 1.5l2.5 -2.5"/><path d="M11 6l9 0"/><path d="M11 12l9 0"/><path d="M11 18l9 0"/>',
+  'ti-building-bank':'<path d="M3 21l18 0"/><path d="M3 10l18 0"/><path d="M5 6l7 -3l7 3"/><path d="M4 10l0 11"/><path d="M20 10l0 11"/><path d="M8 14l0 3"/><path d="M12 14l0 3"/><path d="M16 14l0 3"/>',
+  'ti-briefcase':'<path d="M3 7m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"/><path d="M8 7v-2a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v2"/><path d="M12 12l0 .01"/><path d="M3 13a20 20 0 0 0 18 0"/>',
+  'ti-trending-up':'<path d="M3 17l6 -6l4 4l8 -8"/><path d="M14 7l7 0l0 7"/>',
+  'ti-wallet':'<path d="M17 8v-3a1 1 0 0 0 -1 -1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1 -1 1h-12a2 2 0 0 1 -2 -2v-12"/><path d="M20 12v4h-4a2 2 0 0 1 0 -4h4"/>',
+  'ti-stack-2':'<path d="M12 4l-8 4l8 4l8 -4l-8 -4"/><path d="M4 12l8 4l8 -4"/><path d="M4 16l8 4l8 -4"/>',
+  'ti-star':'<path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/>',
+  'ti-flame':'<path d="M12 12c2 -2.96 0 -7 -1 -8c0 3.038 -1.773 4.741 -3 6c-1.226 1.26 -2 3.24 -2 5a6 6 0 1 0 12 0c0 -1.532 -1.056 -3.94 -2 -5c-1.786 3 -2.791 3 -4 2z"/>',
+  'ti-chevron-right':'<path d="M9 6l6 6l-6 6"/>',
+  'ti-arrow-left':'<path d="M5 12l14 0"/><path d="M5 12l6 6"/><path d="M5 12l6 -6"/>',
+  'ti-arrow-right':'<path d="M5 12l14 0"/><path d="M13 18l6 -6"/><path d="M13 6l6 6"/>',
+  'ti-check':'<path d="M5 12l5 5l10 -10"/>',
+  'ti-x':'<path d="M18 6l-12 12"/><path d="M6 6l12 12"/>',
+  'ti-click':'<path d="M3 12l3 0"/><path d="M12 3l0 3"/><path d="M7.8 7.8l-2.2 -2.2"/><path d="M16.2 7.8l2.2 -2.2"/><path d="M7.8 16.2l-2.2 2.2"/><path d="M12 12l9 3l-4 2l-2 4l-3 -9"/>',
+  'ti-award':'<path d="M12 9m-6 0a6 6 0 1 0 12 0a6 6 0 1 0 -12 0"/><path d="M12 15l3.4 5.89l1.598 -3.233l3.598 .232l-3.4 -5.889"/><path d="M6.802 12l-3.4 5.89l3.598 -.233l1.598 3.232l3.4 -5.889"/>',
+  'ti-confetti':'<path d="M4 5h2"/><path d="M5 4v2"/><path d="M11.5 4l-.5 2"/><path d="M18 5h2"/><path d="M19 4v2"/><path d="M15 9l-1 1"/><path d="M18 13l2 -.5"/><path d="M18 19h2"/><path d="M19 18v2"/><path d="M14 16.518l-6.518 -6.518l-4.39 9.58a1 1 0 0 0 1.329 1.329l9.579 -4.39z"/>',
+  'ti-circle-check':'<path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 12l2 2l4 -4"/>',
+  'ti-circle-check-filled':'<path d="M17 3.34a10 10 0 1 1 -14.995 8.984l-.005 -.324l.005 -.324a10 10 0 0 1 14.995 -8.336zm-1.293 5.953a1 1 0 0 0 -1.32 -.083l-.094 .083l-3.293 3.292l-1.293 -1.292l-.094 -.083a1 1 0 0 0 -1.403 1.403l.083 .094l2 2l.094 .083a1 1 0 0 0 1.226 0l.094 -.083l4 -4l.083 -.094a1 1 0 0 0 -.083 -1.32z" fill="currentColor" stroke="none"/>',
+  'ti-download':'<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 11l5 5l5 -5"/><path d="M12 4l0 12"/>'
+};
+function svgIcon(name, sizePx, color){
+  var paths = ICONS[name] || '';
+  var sz = sizePx || 20;
+  var stroke = color || 'currentColor';
+  var filled = name.indexOf('-filled')>-1;
+  return '<svg class="jicon" width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="'+stroke+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;flex-shrink:0;">'+paths+'</svg>';
+}
+// Replace any <i class="ti ti-xxx" style="..."> already in the static HTML (topbar/nav) after load
+function hydrateStaticIcons(root){
+  (root||document).querySelectorAll('i.ti').forEach(function(el){
+    var cls = el.className.split(/\s+/).filter(function(c){return c.indexOf('ti-')===0;})[0];
+    if(!cls) return;
+    // pull size & color from inline style if present
+    var size = 20, color = null;
+    var st = el.getAttribute('style')||'';
+    var fm = st.match(/font-size:\s*([0-9.]+)px/); if(fm) size = parseFloat(fm[1]);
+    var cm = st.match(/color:\s*([^;]+)/); if(cm) color = cm[1].trim();
+    var span = document.createElement('span');
+    span.style.display='inline-flex'; span.style.alignItems='center';
+    span.innerHTML = svgIcon(cls, size, color);
+    if(el.parentNode) el.parentNode.replaceChild(span, el);
+  });
+}
+
+</script>
+<script>
+var FALLBACK_CARDS = [{"term": "Gross annual income", "def": "Total money earned in one year before any taxes or deductions", "foot": "A nurse earns $75,000 from salary plus $5,000 in bonuses yearly before taxes → $80,000 gross annual income", "topic": 0, "check": false}, {"term": "Net monthly income", "def": "Total amount of money earned each month after all taxes and deductions", "foot": "", "topic": 0, "check": true}, {"term": "Aptitudes", "def": "Natural talents that help you succeed financially", "foot": "", "topic": 0, "check": false}, {"term": "Income", "def": "Money received from work, business, or investments", "foot": "You earn $800/week from your job plus $200/month from freelance writing.", "topic": 0, "check": false}, {"term": "Value", "def": "What matters most when making financial decisions", "foot": "You care more about job flexibility and family time than a huge salary", "topic": 0, "check": false}, {"term": "Career cluster", "def": "Group of jobs with similar pay and skills", "foot": "Business Management & Administration cluster includes jobs like manager, accountant, and entrepreneur", "topic": 0, "check": false}, {"term": "Human capital", "def": "Education, skills, and experience that increase earning power", "foot": "Earning a degree in marketing and gaining internship experience boosts your future salary potential", "topic": 0, "check": false}, {"term": "Income tax", "def": "Tax paid to the government on earnings", "foot": "$300 is paid to the government from your $2,000 paycheck for federal and state income taxes", "topic": 0, "check": false}, {"term": "Wages", "def": "Money paid to an employee for work, usually by the hour or per piece, and paid regularly", "foot": "You work part-time at a coffee shop and earn $18 per hour", "topic": 0, "check": true}, {"term": "Medicare", "def": "Government health insurance funded by payroll taxes", "foot": "1.45% is deducted from your wages to fund health coverage for seniors", "topic": 0, "check": false}, {"term": "Social Security", "def": "Government program providing retirement income", "foot": "6.2% comes out of your paycheck to build your retirement benefits later", "topic": 0, "check": false}, {"term": "Taxes", "def": "Mandatory payments to the government", "foot": "You pay income tax on wages, sales tax on groceries, and property tax on a house", "topic": 0, "check": false}, {"term": "Progressive Tax", "def": "High income earners pay a higher percentage than low income earners.", "foot": "", "topic": 0, "check": true}, {"term": "Regressive Tax", "def": "Tax that takes a larger percentage of income from low-income earners than from high-income earners", "foot": "", "topic": 0, "check": true}, {"term": "Entrepreneur", "def": "Person who starts a business to make profit", "foot": "A teen starts a custom T-shirt business and scales it to hire friends", "topic": 0, "check": false}, {"term": "Fixed cost", "def": "Expense that stays the same over time", "foot": "Your bakery pays $1,500 rent monthly, same whether you sell 100 or 1,000 cupcakes", "topic": 0, "check": false}, {"term": "Market research", "def": "Collecting data to understand customers and demand", "foot": "You poll 50 classmates to see if they would buy your homemade energy bars", "topic": 0, "check": false}, {"term": "Variable cost", "def": "Expense that changes based on usage or sales", "foot": "Your food truck spends $300 on ingredients for 100 tacos but $600 for 200 tacos", "topic": 0, "check": false}, {"term": "Sales tax", "def": "Tax added to the price of goods and services", "foot": "You buy a $50 video game and pay ~$5.35 extra in sales tax", "topic": 0, "check": false}, {"term": "Limited Liability Company (LLC)", "def": "A business setup that keeps your personal money safe if the business owes money or gets sued", "foot": "A dog-walking client sues for $10,000; they can only take the LLC money, not your personal savings or phone", "topic": 0, "check": true}, {"term": "Bond", "def": "A bond is basically an IOU or a loan. Imagine you lend money to the government or a big company. They promise: to pay you back the full amount later (called the \"face value\" or \"principal\"), and to pay you extra money regularly while they have your loan (called \"interest\").", "foot": "It's safer than stocks but usually grows slower. Governments issue bonds to build roads or schools; companies use them to grow their business.", "topic": 1, "check": false}, {"term": "Interest", "def": "Money earned on savings or paid on loans", "foot": "You earn 4% yearly on money in your savings account", "topic": 1, "check": false}, {"term": "Invest", "def": "Putting money into assets today hoping it grows over time", "foot": "You buy shares of a stock hoping its value grows over time", "topic": 1, "check": false}, {"term": "Mutual fund", "def": "Mutual funds are like a big group basket of investments that lots of people share.", "foot": "You give money and the fund buys lots of stocks, bonds, or other things. The fund manager decides what to buy and sell to try to make money. You get returns (or losses) based on how well the whole basket does. You can buy or sell your share easily.", "topic": 1, "check": false}, {"term": "Pay yourself first", "def": "Saving money before spending it", "foot": "Transferring 10% of each paycheck to savings before paying bills", "topic": 1, "check": false}, {"term": "Principal", "def": "Original amount of money invested or borrowed", "foot": "On a $20,000 car loan, the principal is the $20,000 you borrowed", "topic": 1, "check": false}, {"term": "Risk", "def": "Chance of losing money", "foot": "Investing in stocks can lose money if the market drops, unlike a safe savings account", "topic": 1, "check": false}, {"term": "Savings account", "def": "Bank account used to save money and earn interest", "foot": "You deposit $2,000 in a bank account that earns a little interest and is easy to access", "topic": 1, "check": false}, {"term": "Stock", "def": "Ownership share in a company", "foot": "You own 10 shares of a company, so you own a tiny piece of that company", "topic": 1, "check": false}, {"term": "Inflation", "def": "Rising prices that reduce purchasing power", "foot": "Prices rise 3% yearly, so $100 today buys less candy next year", "topic": 1, "check": false}, {"term": "Compound interest", "def": "Interest earned on principal and past interest", "foot": "$1,000 at 5% grows to $1,050 year 1, then interest earns on $1,050 year 2", "topic": 1, "check": false}, {"term": "Simple interest", "def": "Interest earned only on the principal", "foot": "", "topic": 1, "check": false}, {"term": "Rule of 72", "def": "Estimate of how many years it takes for your money to double", "foot": "Years to double ≈ 72 ÷ annual rate. At 8%: 72 ÷ 8 = 9 years ($1,000 → ~$2,000)", "topic": 1, "check": false}, {"term": "Short-term saving", "def": "Saving for expenses in the near future", "foot": "You save $3,000 for a new laptop in 1–2 years", "topic": 1, "check": false}, {"term": "Long-term saving", "def": "Saving for goals many years away", "foot": "You put money in retirement accounts for expenses after age 65", "topic": 1, "check": false}, {"term": "Roth IRA", "def": "Retirement account with tax-free growth", "foot": "You contribute $7,000 after-tax; it grows to $100,000 and you withdraw it all tax-free in retirement", "topic": 1, "check": false}, {"term": "Dollar-cost averaging", "def": "Investing equal amounts at regular times", "foot": "You invest $200 monthly in a stock fund, buying more shares when prices are low", "topic": 1, "check": false}, {"term": "Savings", "def": "Money set aside for future use", "foot": "You set aside $200/month in an emergency fund", "topic": 1, "check": false}, {"term": "Financial institution", "def": "Organization that manages, lends, or invests money", "foot": "A bank or a credit union where you keep your checking account", "topic": 2, "check": false}, {"term": "Loan", "def": "Money you borrow and agree to pay back later, usually with interest", "foot": "You borrow $2,000 for a laptop and pay it back at $200/month over 12 months, including about $150 interest", "topic": 2, "check": true}, {"term": "Bank", "def": "Financial institution that safely holds your money and lets you deposit, withdraw, and borrow", "foot": "", "topic": 2, "check": false}, {"term": "Credit union", "def": "Member-owned financial institution", "foot": "A member-owned institution offering lower fees and better rates", "topic": 2, "check": false}, {"term": "Internet bank", "def": "Online-only bank with no physical branches", "foot": "An online-only bank with high savings rates and no branches", "topic": 2, "check": false}, {"term": "Mobile banking", "def": "Managing money using a phone app", "foot": "You check your balance, transfer money, or deposit checks via your phone app", "topic": 2, "check": false}, {"term": "Online banking", "def": "Managing money through the internet", "foot": "You pay bills and manage accounts through a website from home", "topic": 2, "check": false}, {"term": "Bankruptcy", "def": "Legal process to reduce or clear debt", "foot": "You owe $50,000 you cannot pay and file Chapter 7; the court clears most debt but your credit score drops a lot", "topic": 2, "check": false}, {"term": "Cash", "def": "Physical money like bills and coins", "foot": "You pay $20 in bills for lunch, no card or check needed", "topic": 2, "check": false}, {"term": "Check", "def": "Written order to transfer money from a bank account", "foot": "You write a check for $500 rent from your checking account", "topic": 2, "check": false}, {"term": "Credit", "def": "Ability to borrow money and repay later", "foot": "A store lets you buy a TV now and pay later", "topic": 2, "check": false}, {"term": "Credit card", "def": "Card that allows borrowing money", "foot": "You charge $300 on your card and pay it in full by the due date, owing no interest", "topic": 2, "check": false}, {"term": "Credit limit", "def": "Maximum amount you can borrow", "foot": "Your card allows up to $5,000 in charges before maxing out", "topic": 2, "check": false}, {"term": "Debit", "def": "Money taken directly from your bank account", "foot": "", "topic": 2, "check": false}, {"term": "Debit card", "def": "Card that spends money from checking account", "foot": "You buy groceries and the amount deducts instantly from your bank balance", "topic": 2, "check": false}, {"term": "Debt", "def": "Money that must be repaid", "foot": "You owe $10,000 on student loans that must be repaid with interest", "topic": 2, "check": false}, {"term": "Mortgage", "def": "A loan to buy a house, where the house is collateral the lender can take if you miss payments", "foot": "", "topic": 2, "check": true}, {"term": "Foreclosure", "def": "Loss of property due to unpaid loan", "foot": "The bank takes back your house if you stop mortgage payments", "topic": 2, "check": false}, {"term": "PayPal", "def": "Digital service for sending and receiving money", "foot": "", "topic": 2, "check": false}, {"term": "Annual fee", "def": "Yearly charge for using an account or card", "foot": "Your credit card charges $95 yearly", "topic": 2, "check": false}, {"term": "APR", "def": "Annual cost of borrowing including interest", "foot": "Your credit card has 18% APR, so unpaid balances cost extra each month", "topic": 2, "check": false}, {"term": "Finance charges", "def": "Costs added for borrowing money", "foot": "You pay $45 in interest and fees on your $1,000 credit card balance", "topic": 2, "check": false}, {"term": "Minimum payment due", "def": "Smallest required payment on a balance", "foot": "You must pay at least $25 on your $500 credit card bill this month", "topic": 2, "check": false}, {"term": "Previous balance", "def": "Amount owed from the last billing period", "foot": "Last month showed you owed $800 before new charges", "topic": 2, "check": false}, {"term": "Credit report", "def": "Record of your borrowing and repayment history", "foot": "A report showing your loans, payments, and late payments", "topic": 2, "check": false}, {"term": "Credit score", "def": "A three-digit number (usually 300–850) showing how reliable you are at borrowing and repaying", "foot": "A score of 720 is \"good,\" so a bank approves your loan with a low rate like 5% instead of 10%", "topic": 2, "check": false}, {"term": "FICO credit score", "def": "Most commonly used credit score", "foot": "", "topic": 2, "check": false}, {"term": "Withdrawal", "def": "Taking money out of an account", "foot": "You take $100 cash out of the ATM from your checking account", "topic": 2, "check": false}, {"term": "Checking account", "def": "Account used for everyday spending", "foot": "Everyday account for paying bills, deposits, and debit card use", "topic": 2, "check": false}, {"term": "Security deposit", "def": "Refundable upfront payment for protection", "foot": "You pay $1,200 upfront when renting an apartment, refundable if no damage", "topic": 2, "check": false}, {"term": "Amortization", "def": "Paying off a loan through scheduled payments", "foot": "Your 30-year mortgage payments gradually pay down the $200,000 principal plus interest", "topic": 2, "check": false}, {"term": "Leasing", "def": "Paying to use something without owning it", "foot": "You lease a car for 3 years with monthly payments, then return it", "topic": 2, "check": false}, {"term": "Down payment", "def": "Initial upfront payment on a purchase", "foot": "You pay $10,000 cash upfront on a $40,000 house purchase", "topic": 2, "check": false}, {"term": "Equity", "def": "Value you own after debts are subtracted", "foot": "After paying down your mortgage, you own $50,000 of your home outright", "topic": 2, "check": false}, {"term": "3 Cs of Credit", "def": "Character, capacity, and collateral", "foot": "Lenders check capacity (can you repay?), character (payment history?), and collateral (assets backing the loan?)", "topic": 2, "check": false}, {"term": "Brick and Mortar Branches", "def": "Regular banks with real buildings you can walk into", "foot": "", "topic": 2, "check": true}, {"term": "Cybersecurity", "def": "Keeping your money and information safe from hackers online", "foot": "", "topic": 2, "check": true}, {"term": "Repossession", "def": "Lender takes back your car or property because you stopped paying", "foot": "", "topic": 2, "check": true}, {"term": "Opportunity cost", "def": "Value of the best option you give up", "foot": "Spending $1,000 on a new phone means you cannot use that money for a vacation", "topic": 3, "check": false}, {"term": "Insurance policy", "def": "Contract that provides financial protection", "foot": "You buy car insurance that covers accidents, theft, or damage to your vehicle", "topic": 3, "check": false}, {"term": "Premium", "def": "Regular payment for insurance", "foot": "You pay $150 monthly for health insurance coverage", "topic": 3, "check": false}, {"term": "Deductible / copay", "def": "Money you pay before insurance covers costs", "foot": "A $1,000 deductible (you pay first $1,000) and $30 copay per doctor visit", "topic": 3, "check": false}, {"term": "Aid", "def": "Financial help that lowers education costs", "foot": "You receive a $4,000 Pell Grant for college that does not need repayment", "topic": 3, "check": false}, {"term": "Expenditures", "def": "Money spent on goods and services", "foot": "Your monthly spending includes rent, groceries, gas, and entertainment", "topic": 3, "check": false}, {"term": "Impulse buying", "def": "Unplanned or emotional spending", "foot": "You grab candy at checkout and spend $10 extra without planning", "topic": 3, "check": false}, {"term": "Long-term goals", "def": "Financial goals that take many years", "foot": "Save for retirement or buy a house in 10+ years", "topic": 3, "check": false}, {"term": "Needs", "def": "Essential expenses required for living", "foot": "Essentials like food, housing, utilities, and basic clothing", "topic": 3, "check": false}, {"term": "Wants", "def": "Non-essential items you choose to buy", "foot": "Non-essentials like new sneakers, streaming subscriptions, or dining out", "topic": 3, "check": false}, {"term": "Short-term goals", "def": "Financial goals achievable soon", "foot": "Save $1,500 for a vacation or emergency fund in under a year", "topic": 3, "check": false}, {"term": "Budget", "def": "Plan for managing income and expenses", "foot": "You plan to spend $3,000/month: $1,200 rent, $400 food, $500 savings", "topic": 3, "check": false}, {"term": "Discretionary income", "def": "Money left after paying necessities", "foot": "After paying your bills, you have $400 left to spend or save freely", "topic": 3, "check": false}, {"term": "Scarcity", "def": "Limited resources compared to unlimited wants", "foot": "Choosing between new shoes or concert tickets", "topic": 3, "check": false}, {"term": "Discretionary funds", "def": "Money available for non-essential spending", "foot": "Extra cash after necessities for fun or unexpected things", "topic": 3, "check": false}, {"term": "Financial aid", "def": "Funding that helps pay for education", "foot": "Scholarships, grants, or loans to help pay college tuition", "topic": 3, "check": false}];
+var TOPIC_NAMES = ["Earning, Income & Business","Saving & Investing","Banking, Credit & Debt","Budgeting, Spending & Insurance"];
+var topics = [
+  {name:"Earning, Income & Business", icon:"ti-briefcase", color:"#1D9E75", blurb:"Wages, taxes, careers & entrepreneurship"},
+  {name:"Saving & Investing", icon:"ti-trending-up", color:"#0E7C86", blurb:"Interest, stocks, funds & growing money"},
+  {name:"Banking, Credit & Debt", icon:"ti-building-bank", color:"#2563C9", blurb:"Accounts, cards, loans, credit & housing"},
+  {name:"Budgeting, Spending & Insurance", icon:"ti-wallet", color:"#B83280", blurb:"Goals, needs vs. wants & protecting money"}
+];
+</script>
+<script>
+// ---- PWA: service worker + install prompt ----
+(function(){
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('sw.js').catch(function(){ /* offline install unavailable when opened as a loose file */ });
+    });
+  }
+  var deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault(); deferredPrompt = e;
+    var b = document.getElementById('installBtn'); if(b) b.style.display='inline-flex';
+  });
+  window.__install = function(){
+    if(deferredPrompt){
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.finally(function(){ deferredPrompt=null; var b=document.getElementById('installBtn'); if(b) b.style.display='none'; });
+    } else {
+      // iOS / unsupported: show how-to
+      alert("To install:\n\niPhone/iPad (Safari): tap the Share button, then \"Add to Home Screen.\"\n\nAndroid (Chrome): tap the \u22ee menu, then \"Add to Home screen\" or \"Install app.\"");
+    }
+  };
+  window.addEventListener('appinstalled', function(){ var b=document.getElementById('installBtn'); if(b) b.style.display='none'; });
+})();
+</script>
+<script>
+(function(){
+  var STORE_KEY = 'jafp_progress_v1';
+  var cards = [];
+
+  var screen = document.getElementById('screen');
+  var navbar = document.getElementById('navbar');
+  var toastEl = document.getElementById('toast');
+  var curTopic = null, deck = [], idx = 0, flipped = false;
+  var studiedSinceCheckpoint = 0, posInDeck = 0;
+  var streak = 1;
+
+  // ---------- Persistence ----------
+  function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+  function loadProgress(){
+    try{
+      var raw = localStorage.getItem(STORE_KEY);
+      if(!raw) return;
+      var data = JSON.parse(raw);
+      if(data.conf && data.conf.length===cards.length){
+        for(var i=0;i<cards.length;i++){ cards[i].conf = data.conf[i]||0; }
+      }
+      // streak logic
+      var last = data.lastStudied, st = data.streak||1;
+      if(last){
+        var lastD = new Date(last+'T00:00:00'), now = new Date(todayStr()+'T00:00:00');
+        var diff = Math.round((now-lastD)/86400000);
+        if(diff===0){ streak = st; }
+        else if(diff===1){ streak = st; } // will increment on next study
+        else { streak = 1; }
+      }
+    }catch(e){ /* ignore corrupt data */ }
+  }
+  function saveProgress(){
+    try{
+      var prev = {};
+      try{ prev = JSON.parse(localStorage.getItem(STORE_KEY))||{}; }catch(e){}
+      var last = prev.lastStudied, st = prev.streak||1, today = todayStr();
+      if(last !== today){
+        if(last){
+          var diff = Math.round((new Date(today+'T00:00:00') - new Date(last+'T00:00:00'))/86400000);
+          st = diff===1 ? st+1 : (diff===0 ? st : 1);
+        }
+        streak = st;
+      }
+      var data = { conf: cards.map(function(c){return c.conf;}), lastStudied: today, streak: streak };
+      localStorage.setItem(STORE_KEY, JSON.stringify(data));
+      document.getElementById('streakVal').textContent = streak;
+    }catch(e){ /* storage may be unavailable */ }
+  }
+  function resetProgress(){
+    try{ localStorage.removeItem(STORE_KEY); }catch(e){}
+    cards.forEach(function(c){ c.conf=0; c.queue=0; });
+    streak = 1; document.getElementById('streakVal').textContent = streak;
+    toast('Progress reset');
+    home();
+  }
+  window.__reset = function(){
+    if(confirm('Reset all study progress on this device? This cannot be undone.')) resetProgress();
+  };
+
+  function toast(msg){
+    toastEl.textContent = msg; toastEl.classList.add('show');
+    clearTimeout(toastEl._t); toastEl._t = setTimeout(function(){ toastEl.classList.remove('show'); }, 1600);
+  }
+
+  // ---------- Helpers ----------
+  function cardsIn(t){ return cards.map(function(c,i){return {c:c,i:i};}).filter(function(x){return x.c.topic===t;}); }
+  function idxsIn(t){ return t===null ? cards.map(function(_,i){return i;}) : cards.map(function(_,i){return i;}).filter(function(i){return cards[i].topic===t;}); }
+  function topicMastery(t){ var arr=cardsIn(t).map(function(x){return x.c;}), r=arr.filter(function(c){return c.conf>0;}); return r.length===0?0:Math.round((r.reduce(function(a,c){return a+c.conf;},0)/(r.length*5))*100); }
+  function overallMastery(){ var r=cards.filter(function(c){return c.conf>0;}); return r.length===0?0:Math.round((r.reduce(function(a,c){return a+c.conf;},0)/(r.length*5))*100); }
+  function shuffle(a){ for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1));var t=a[k];a[k]=a[j];a[j]=t;} return a; }
+  function shortDef(d){ return d.length>72 ? d.slice(0,70)+'…' : d; }
+  function confColor(v){ return v<=2 ? '#E24B4A' : v===3 ? '#EF9F27' : '#1D9E75'; }
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  var STAR_TAG = '<div style="display:inline-flex;align-items:center;gap:4px;background:#FAEEDA;color:#854F0B;padding:3px 9px;border-radius:var(--radius-md);font-size:11px;font-weight:600;"><i class="ti ti-star"></i> Supplemental</div>';
+  var STAR_TAG_INLINE = '<span style="display:inline-flex;align-items:center;gap:4px;background:#FAEEDA;color:#854F0B;padding:2px 8px;border-radius:var(--radius-md);font-weight:600;flex-shrink:0;white-space:nowrap;"><i class="ti ti-star"></i> Supplemental</span>';
+
+  function setNav(name){
+    document.querySelectorAll('.navbtn').forEach(function(b){
+      var on = b.dataset.screen===name;
+      b.style.background = on ? 'var(--purpleSoft)' : 'transparent';
+      b.style.borderTopColor = on ? 'var(--purple)' : 'transparent';
+      b.style.color = on ? 'var(--purple)' : 'var(--ink2)';
+      b.querySelector('.navlbl').style.fontWeight = on ? '600' : '400';
+    });
+  }
+  function paint(html, name){ setNav(name); navbar.style.display='flex'; screen.innerHTML = html; hydrateStaticIcons(screen); screen.classList.remove('anim'); void screen.offsetWidth; screen.classList.add('anim'); }
+  function screenHeader(icon, title){
+    return '<div style="display:flex;align-items:center;gap:9px;background:rgba(83,74,183,.08);border-radius:var(--radius-md);padding:9px 13px;margin-bottom:16px;"><i class="ti '+icon+'" style="font-size:19px;color:var(--purple);"></i><span style="font-size:15px;font-weight:600;">'+title+'</span></div>';
+  }
+
+  function masteryRing(pct, size){
+    var r=(size/2)-9, cx=size/2, cy=size/2, circ=2*Math.PI*r;
+    var stops=[{c:'#E24B4A',f:.18},{c:'#EF9F27',f:.22},{c:'#F2C94C',f:.22},{c:'#1D9E75',f:.26},{c:'#3FA0E0',f:.12}];
+    var filled=pct/100, segs='', acc=0;
+    for(var i=0;i<stops.length;i++){
+      var sf=stops[i].f, ss=acc, se=acc+sf, vs=Math.max(ss,0), ve=Math.min(se,filled);
+      if(ve>vs){ var dash=(ve-vs)*circ, off=-vs*circ;
+        segs+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+stops[i].c+'" stroke-width="9" stroke-linecap="round" stroke-dasharray="'+dash+' '+(circ-dash)+'" stroke-dashoffset="'+off+'" transform="rotate(-90 '+cx+' '+cy+')"/>'; }
+      acc=se;
+    }
+    return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'"><circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="#5A6480" stroke-width="9"/>'+segs+'</svg>';
+  }
+
+  // ---------- Home ----------
+  function home(){
+    var m=overallMastery(), rated=cards.filter(function(c){return c.conf>0;}).length;
+    var rows=topics.map(function(t,ti){
+      var cnt=cardsIn(ti).length, tm=topicMastery(ti);
+      return '<button class="tile" onclick="window.__openTopic('+ti+')">'+
+        '<div style="width:44px;height:44px;border-radius:11px;background:'+t.color+'1A;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti '+t.icon+'" style="font-size:23px;color:'+t.color+';"></i></div>'+
+        '<div style="flex:1;min-width:0;"><div style="font-size:15px;font-weight:600;">'+t.name+'</div>'+
+        '<div style="font-size:12px;color:var(--ink3);margin:1px 0 3px;">'+t.blurb+'</div>'+
+        '<div style="font-size:12px;color:var(--ink2);font-weight:500;">'+cnt+' cards · '+tm+'% mastery</div></div>'+
+        '<i class="ti ti-chevron-right chev"></i></button>';
+    }).join('');
+    paint(
+      '<div style="display:flex;align-items:center;gap:14px;background:var(--purpleSoft);border-radius:var(--radius-lg);padding:14px;margin-bottom:18px;">'+
+        '<div style="width:64px;height:64px;border-radius:50%;border:5px solid var(--purple);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><span style="font-size:18px;font-weight:700;color:var(--purpleDeep);">'+m+'%</span></div>'+
+        '<div><div style="font-size:15px;font-weight:600;">Welcome back!</div><div style="font-size:12px;color:var(--ink2);">'+rated+' of '+cards.length+' cards studied · '+m+'% overall mastery</div></div></div>'+
+      '<div style="font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:10px;text-transform:uppercase;letter-spacing:.4px;">Choose a topic</div>'+rows+
+      '<div style="display:flex;align-items:flex-start;gap:7px;font-size:11.5px;color:var(--ink2);margin-top:6px;padding:10px 12px;background:var(--panel2);border-radius:var(--radius-md);line-height:1.5;">'+
+        STAR_TAG_INLINE+'<span>Marks 10 enrichment terms added beyond the core JA Finance Park curriculum.</span></div>'+
+      '<div style="text-align:center;margin-top:14px;"><button onclick="window.__reset()" style="background:none;border:none;color:var(--ink3);font-size:11.5px;cursor:pointer;text-decoration:underline;">Reset my progress</button></div>',
+      'home');
+  }
+  window.__openTopic = function(ti){ curTopic=ti; deck=cardsIn(ti).map(function(x){return x.i;}); idx=0; posInDeck=0; flipped=false; studiedSinceCheckpoint=0; study(); };
+
+  // ---------- Study ----------
+  function faceFront(c){
+    var tag = c.check ? '<div style="margin-bottom:12px;">'+STAR_TAG+'</div>' : '';
+    return tag+'<div style="font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink3);margin-bottom:14px;">Term</div>'+
+      '<div style="font-size:22px;font-weight:600;line-height:1.3;">'+esc(c.term)+'</div>'+
+      (c.conf>0?'<div style="font-size:11px;color:var(--ink3);margin-top:10px;">last rated '+c.conf+'/5</div>':'')+
+      '<div style="font-size:12px;color:var(--purple);margin-top:18px;font-weight:500;"><i class="ti ti-click" style="vertical-align:-2px;"></i> tap card to flip</div>';
+  }
+  function faceBack(c){
+    var tag = c.check ? '<div style="margin-bottom:12px;">'+STAR_TAG+'</div>' : '';
+    return tag+'<div style="font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink3);margin-bottom:12px;">Definition</div>'+
+      '<div style="font-size:16px;font-weight:500;line-height:1.5;">'+esc(c.def)+'</div>'+
+      (c.foot?'<div style="font-size:13px;color:var(--ink2);margin-top:14px;padding-top:12px;border-top:1px solid var(--line);line-height:1.5;text-align:left;"><span style="color:var(--purple);font-weight:600;">Example: </span>'+esc(c.foot)+'</div>':'');
+  }
+  function study(){
+    var c=cards[deck[idx]], t=topics[curTopic];
+    var scale='';
+    for(var v=1;v<=5;v++){
+      scale+='<button class="rate-btn" onclick="window.__rate('+v+')" '+
+        'onmouseover="this.style.background=\''+confColor(v)+'\';this.style.color=\'#fff\';this.style.borderColor=\''+confColor(v)+'\';" '+
+        'onmouseout="this.style.background=\'var(--panel)\';this.style.color=\'\';this.style.borderColor=\'var(--line2)\';">'+v+'</button>';
+    }
+    var ratePanel='<div id="ratePanel" style="margin-top:16px;visibility:'+(flipped?'visible':'hidden')+';">'+
+      '<div style="font-size:13px;font-weight:500;color:var(--ink2);text-align:center;margin-bottom:10px;">How well did you know it?</div>'+
+      '<div style="display:flex;gap:5px;">'+scale+'</div>'+
+      '<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);margin-top:6px;"><span>1 · not at all</span><span>5 · perfectly</span></div></div>';
+    var hint='<div id="flipHint" style="font-size:12px;color:var(--ink3);text-align:center;margin-top:16px;visibility:'+(flipped?'hidden':'visible')+';height:0;">Reveal the answer, then rate yourself 1–5</div>';
+    paint(
+      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">'+
+        '<button onclick="window.__go(\'home\')" style="background:transparent;border:none;cursor:pointer;padding:4px;display:flex;color:var(--ink2);"><i class="ti ti-arrow-left" style="font-size:20px;"></i></button>'+
+        '<div style="flex:1;"><div style="font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px;"><i class="ti '+t.icon+'" style="color:'+t.color+';"></i>'+t.name+'</div></div>'+
+        '<div style="font-size:12px;color:var(--ink2);">'+(posInDeck+1)+'/'+deck.length+'</div></div>'+
+      '<div style="height:5px;background:var(--panel2);border-radius:5px;margin-bottom:16px;overflow:hidden;"><div style="height:100%;width:'+Math.round((posInDeck/deck.length)*100)+'%;background:'+t.color+';transition:width .3s;"></div></div>'+
+      '<div class="flip-scene"><div id="flipCard" class="flip-card" onclick="window.__flip()">'+
+        '<div class="flip-face flip-front">'+faceFront(c)+'</div>'+
+        '<div class="flip-face flip-back" style="border:1px solid '+t.color+';">'+faceBack(c)+'</div>'+
+      '</div></div>'+ratePanel+hint,
+      'home');
+    var fc=document.getElementById('flipCard'); if(flipped&&fc) fc.classList.add('is-flipped');
+  }
+  window.__flip = function(){
+    var fc=document.getElementById('flipCard'), rp=document.getElementById('ratePanel'), fh=document.getElementById('flipHint');
+    flipped=!flipped; if(fc) fc.classList.toggle('is-flipped',flipped);
+    if(flipped){ setTimeout(function(){ if(rp)rp.style.visibility='visible'; if(fh)fh.style.visibility='hidden'; },280); }
+    else { if(rp)rp.style.visibility='hidden'; if(fh)fh.style.visibility='visible'; }
+  };
+  window.__rate = function(v){
+    var c=cards[deck[idx]]; c.conf=v; c.queue = v<=1?1:v===2?2:v===3?4:v===4?8:14;
+    saveProgress();
+    studiedSinceCheckpoint++;
+    var result=advance();
+    if(result==='section') return;
+    if(studiedSinceCheckpoint>=10){ studiedSinceCheckpoint=0; checkpoint(); } else study();
+  };
+  function advance(){
+    deck.forEach(function(i){ if(cards[i].queue>0) cards[i].queue--; });
+    flipped=false;
+    if(posInDeck>=deck.length-1){ sectionComplete(); return 'section'; }
+    posInDeck++;
+    var due=deck.filter(function(i){return cards[i].queue===0 && i!==deck[idx];});
+    if(due.length===0) due=deck.filter(function(i){return i!==deck[idx];});
+    due.sort(function(a,b){return cards[a].conf-cards[b].conf;});
+    var pick=due.slice(0,Math.min(4,due.length));
+    idx=deck.indexOf(pick[Math.floor(Math.random()*pick.length)]);
+    return 'next';
+  }
+  window.__continueAfterCp = function(){ study(); };
+
+  function checkpoint(){
+    var remaining=deck.length-(posInDeck+1), moreCount=Math.min(10,remaining);
+    var m=overallMastery(), mins=Math.max(1,Math.round((remaining*15)/60)), timeLeft=remaining<=0?'0m':mins+'m', size=150;
+    navbar.style.display='none'; setNav('home');
+    screen.innerHTML='<div style="background:#3C4664;margin:-18px -16px;min-height:564px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;">'+
+      '<div style="font-size:34px;font-weight:800;color:#fff;margin-bottom:22px;letter-spacing:-.5px;">Checkpoint!</div>'+
+      '<div style="position:relative;width:'+size+'px;height:'+size+'px;">'+masteryRing(m,size)+
+        '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">'+
+          '<div style="font-size:13px;color:#AEB7CE;font-weight:600;">Mastery</div><div style="font-size:30px;font-weight:800;color:#fff;">'+m+'%</div></div></div>'+
+      '<div style="margin-top:26px;font-size:12px;color:#AEB7CE;font-weight:700;letter-spacing:.3px;">Est. Time Left:</div>'+
+      '<div style="font-size:20px;font-weight:800;color:#fff;margin-top:2px;">'+timeLeft+'</div>'+
+      '<div style="display:flex;gap:14px;margin-top:28px;">'+
+        '<button onclick="window.__go(\'home\')" style="padding:13px 26px;cursor:pointer;background:#7B86A6;color:#fff;border:none;border-radius:30px;font-size:13px;font-weight:700;letter-spacing:.5px;">DASHBOARD</button>'+
+        (remaining>0?'<button onclick="window.__continueAfterCp()" style="padding:13px 26px;cursor:pointer;background:#7B86A6;color:#fff;border:none;border-radius:30px;font-size:13px;font-weight:700;letter-spacing:.5px;">'+moreCount+' MORE CARDS</button>':'')+
+      '</div></div>';
+    hydrateStaticIcons(screen); screen.classList.remove('anim'); void screen.offsetWidth; screen.classList.add('anim');
+  }
+
+  function sectionComplete(){
+    var t=topics[curTopic], tm=topicMastery(curTopic), hasNext=curTopic<topics.length-1, nextT=hasNext?topics[curTopic+1]:null;
+    navbar.style.display='flex'; setNav('home');
+    var nextBtn = hasNext ?
+      '<button onclick="window.__openTopic('+(curTopic+1)+')" style="width:100%;cursor:pointer;background:var(--purple);color:#fff;border:none;border-radius:var(--radius-md);padding:15px;margin-bottom:10px;display:flex;align-items:center;gap:12px;text-align:left;">'+
+        '<div style="width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti '+nextT.icon+'" style="font-size:21px;color:#fff;"></i></div>'+
+        '<div style="flex:1;"><div style="font-size:11px;opacity:.8;text-transform:uppercase;letter-spacing:.5px;">Next section</div><div style="font-size:15px;font-weight:600;">'+nextT.name+'</div></div>'+
+        '<i class="ti ti-arrow-right" style="font-size:20px;"></i></button>'
+      : '<div style="background:#E1F5EE;color:#0F6E56;border-radius:var(--radius-md);padding:14px;text-align:center;font-size:13px;font-weight:600;margin-bottom:10px;"><i class="ti ti-circle-check" style="vertical-align:-2px;"></i> You\'ve finished every section!</div>';
+    screen.innerHTML='<div class="anim" style="text-align:center;padding-top:30px;">'+
+      '<div style="width:84px;height:84px;border-radius:50%;background:'+t.color+'1A;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;"><i class="ti ti-circle-check-filled" style="font-size:46px;color:'+t.color+';"></i></div>'+
+      '<div style="font-size:21px;font-weight:700;margin-bottom:4px;">Section complete!</div>'+
+      '<div style="font-size:13px;color:var(--ink2);margin-bottom:6px;">You finished <b>'+t.name+'</b></div>'+
+      '<div style="display:inline-block;background:var(--panel2);border-radius:20px;padding:6px 16px;font-size:13px;font-weight:600;color:'+t.color+';margin-bottom:26px;">'+tm+'% mastery</div>'+
+      '<div>'+nextBtn+
+        '<button onclick="window.__go(\'home\')" style="width:100%;cursor:pointer;background:var(--panel);border:1px solid var(--line2);border-radius:var(--radius-md);padding:14px;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;"><i class="ti ti-home"></i> Back to dashboard</button>'+
+      '</div></div>';
+    hydrateStaticIcons(screen); screen.classList.remove('anim'); void screen.offsetWidth; screen.classList.add('anim');
+  }
+
+  // ---------- Section picker (Match/Quiz) ----------
+  function sectionPicker(name, icon, startFn){
+    var rows='<button class="tile" style="border-color:var(--line2);" onclick="'+startFn+'(null)">'+
+      '<div style="width:40px;height:40px;border-radius:10px;background:var(--purpleSoft);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-stack-2" style="font-size:21px;color:var(--purple);"></i></div>'+
+      '<div style="flex:1;"><div style="font-size:15px;font-weight:600;">All topics</div><div style="font-size:12px;color:var(--ink2);">Mix of all '+cards.length+' cards</div></div><i class="ti ti-chevron-right chev"></i></button>';
+    rows+=topics.map(function(t,ti){ var cnt=cardsIn(ti).length;
+      return '<button class="tile" onclick="'+startFn+'('+ti+')">'+
+        '<div style="width:40px;height:40px;border-radius:10px;background:'+t.color+'1A;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti '+t.icon+'" style="font-size:21px;color:'+t.color+';"></i></div>'+
+        '<div style="flex:1;min-width:0;"><div style="font-size:15px;font-weight:600;">'+t.name+'</div><div style="font-size:12px;color:var(--ink2);">'+cnt+' cards</div></div><i class="ti ti-chevron-right chev"></i></button>';
+    }).join('');
+    return screenHeader(icon,name)+'<div style="font-size:12px;color:var(--ink2);margin:-8px 0 16px;">Pick a section to play.</div>'+rows;
+  }
+
+  // ---------- Match ----------
+  var matchState=null;
+  function matchMenu(){ matchState=null; paint(sectionPicker('Matching game','ti-grid-dots','window.__startMatch'),'match'); }
+  function startMatch(ti){
+    var pool=idxsIn(ti); pool=shuffle(pool.slice()).slice(0,Math.min(4,pool.length));
+    var tiles=[]; pool.forEach(function(ci,i){ tiles.push({id:i,text:cards[ci].term}); tiles.push({id:i,text:shortDef(cards[ci].def)}); });
+    matchState={tiles:shuffle(tiles),sel:null,matched:[],wrong:null,tries:0,topic:ti}; matchPlay(true);
+  }
+  function matchPlay(animate){
+    var ms=matchState, tname=ms.topic===null?'All topics':topics[ms.topic].name;
+    if(ms.matched.length===ms.tiles.length/2){
+      paint('<div style="text-align:center;padding-top:40px;"><i class="ti ti-confetti" style="font-size:44px;color:var(--purple);"></i>'+
+        '<div style="font-size:19px;font-weight:600;margin:14px 0 4px;">Nice matching!</div>'+
+        '<div style="font-size:13px;color:var(--ink2);margin-bottom:18px;">'+(ms.tiles.length/2)+' pairs in '+ms.tries+' tries.</div>'+
+        '<button class="solid" style="padding:10px 22px;margin-bottom:10px;" onclick="window.__startMatch('+(ms.topic===null?'null':ms.topic)+')">Play again ↗</button><br>'+
+        '<button class="ghost" style="padding:8px 18px;" onclick="window.__matchMenu()">Choose another section</button></div>','match');
+      return;
+    }
+    var grid=ms.tiles.map(function(t,gi){
+      var im=ms.matched.indexOf(t.id)>-1, isSel=ms.sel===gi, isW=ms.wrong===gi;
+      var bg=isSel?'var(--purpleSoft)':'var(--panel)', bd=isW?'#E24B4A':isSel?'var(--purple)':'var(--line)';
+      return '<div onclick="window.__pick('+gi+')" style="'+(im?'visibility:hidden;':'')+'cursor:pointer;background:'+bg+';border:1px solid '+bd+';border-radius:var(--radius-md);padding:12px 8px;min-height:74px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:1.35;">'+esc(t.text)+'</div>';
+    }).join('');
+    var html='<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;"><button onclick="window.__matchMenu()" style="background:transparent;border:none;cursor:pointer;padding:2px;color:var(--ink2);"><i class="ti ti-arrow-left" style="font-size:19px;"></i></button><i class="ti ti-grid-dots" style="font-size:17px;color:var(--purple);"></i><span style="font-size:15px;font-weight:600;">'+tname+'</span></div>'+
+      '<div style="font-size:12px;color:var(--ink2);margin:0 0 14px 28px;">Tap a term, then its matching definition.</div>'+
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">'+grid+'</div>';
+    if(animate){ paint(html,'match'); } else { setNav('match'); navbar.style.display='flex'; screen.innerHTML=html; hydrateStaticIcons(screen); }
+  }
+  window.__matchMenu=function(){ matchMenu(); };
+  window.__startMatch=function(ti){ startMatch(ti); };
+  window.__pick=function(gi){
+    var ms=matchState; if(ms.matched.indexOf(ms.tiles[gi].id)>-1) return;
+    if(ms.sel===null){ ms.sel=gi; matchPlay(false); return; }
+    if(ms.sel===gi){ ms.sel=null; matchPlay(false); return; }
+    ms.tries++;
+    if(ms.tiles[ms.sel].id===ms.tiles[gi].id){ ms.matched.push(ms.tiles[gi].id); ms.sel=null; matchPlay(false); }
+    else { ms.wrong=gi; matchPlay(false); setTimeout(function(){ ms.wrong=null; ms.sel=null; matchPlay(false); },650); }
+  };
+
+  // ---------- Quiz ----------
+  var quizState=null;
+  function quizMenu(){ quizState=null; paint(sectionPicker('Quiz','ti-list-check','window.__startQuiz'),'quiz'); }
+  function startQuiz(ti){
+    var pool=idxsIn(ti), qn=Math.min(8,pool.length), qcards=shuffle(pool.slice()).slice(0,qn);
+    var questions=qcards.map(function(ci){
+      var wp=idxsIn(ti).filter(function(x){return x!==ci;});
+      if(wp.length<3) wp=cards.map(function(_,i){return i;}).filter(function(x){return x!==ci;});
+      var wrongs=shuffle(wp.slice()).slice(0,3).map(function(x){return cards[x].def;});
+      return {term:cards[ci].term, correct:cards[ci].def, opts:shuffle([cards[ci].def].concat(wrongs)), picked:null};
+    });
+    quizState={topic:ti,questions:questions,q:0,score:0,answered:false}; quizPlay(true);
+  }
+  function quizPlay(animateFull){
+    var qs=quizState, tname=qs.topic===null?'All topics':topics[qs.topic].name;
+    if(qs.q>=qs.questions.length){
+      var ps=Math.round((qs.score/qs.questions.length)*100);
+      var msg=ps>=80?'Excellent work!':ps>=50?'Good effort — keep practicing!':"Keep studying, you'll get there!";
+      paint('<div style="text-align:center;padding-top:36px;"><i class="ti ti-award" style="font-size:44px;color:var(--purple);"></i>'+
+        '<div style="font-size:30px;font-weight:700;margin:14px 0 2px;color:var(--purpleDeep);">'+qs.score+'/'+qs.questions.length+'</div>'+
+        '<div style="font-size:14px;color:var(--ink2);margin-bottom:4px;">'+ps+'% correct</div>'+
+        '<div style="font-size:14px;font-weight:500;margin-bottom:18px;">'+msg+'</div>'+
+        '<button class="solid" style="padding:10px 22px;margin-bottom:10px;" onclick="window.__startQuiz('+(qs.topic===null?'null':qs.topic)+')">Retake quiz ↗</button><br>'+
+        '<button class="ghost" style="padding:8px 18px;" onclick="window.__quizMenu()">Choose another section</button></div>','quiz');
+      return;
+    }
+    var q=qs.questions[qs.q];
+    var opts=q.opts.map(function(o,oi){
+      var bd='var(--line2)', bg='var(--panel)', ic='';
+      if(qs.answered){
+        if(o===q.correct){ bd='#1D9E75'; bg='#E1F5EE'; ic='<i class="ti ti-check" style="color:#0F6E56;float:right;"></i>'; }
+        else if(o===q.picked){ bd='#E24B4A'; bg='#FCEBEB'; ic='<i class="ti ti-x" style="color:#A32D2D;float:right;"></i>'; }
+      }
+      return '<button '+(qs.answered?'disabled':'')+' onclick="window.__answer('+oi+')" style="width:100%;text-align:left;cursor:'+(qs.answered?'default':'pointer')+';background:'+bg+';border:1px solid '+bd+';border-radius:var(--radius-md);padding:13px 14px;margin-bottom:9px;font-size:13.5px;line-height:1.4;">'+esc(o)+ic+'</button>';
+    }).join('');
+    var nextBtn=qs.answered?'<button class="solid" style="width:100%;padding:11px;margin-top:4px;" onclick="window.__nextQ()">'+(qs.q===qs.questions.length-1?'See results':'Next question')+' →</button>':'';
+    var header='<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><button onclick="window.__quizMenu()" style="background:transparent;border:none;cursor:pointer;padding:2px;color:var(--ink2);"><i class="ti ti-arrow-left" style="font-size:19px;"></i></button><i class="ti ti-list-check" style="font-size:17px;color:var(--purple);"></i><span style="font-size:15px;font-weight:600;">'+tname+'</span><span style="margin-left:auto;font-size:12px;color:var(--ink2);">Q'+(qs.q+1)+'/'+qs.questions.length+' · Score '+qs.score+'</span></div>'+
+      '<div style="height:5px;background:var(--panel2);border-radius:5px;margin-bottom:18px;overflow:hidden;"><div style="height:100%;width:'+Math.round((qs.q/qs.questions.length)*100)+'%;background:var(--purple);transition:width .3s;"></div></div>';
+    var qb='<div class="'+(!qs.answered?'anim':'')+'"><div style="font-size:12px;color:var(--ink3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">Which definition matches?</div>'+
+      '<div style="font-size:20px;font-weight:600;margin-bottom:18px;line-height:1.3;">'+esc(q.term)+'</div>'+opts+nextBtn+'</div>';
+    var html=header+qb;
+    if(animateFull){ paint(html,'quiz'); } else { setNav('quiz'); navbar.style.display='flex'; screen.innerHTML=html; hydrateStaticIcons(screen); }
+  }
+  window.__quizMenu=function(){ quizMenu(); };
+  window.__startQuiz=function(ti){ startQuiz(ti); };
+  window.__answer=function(oi){ var qs=quizState,q=qs.questions[qs.q]; if(qs.answered) return; q.picked=q.opts[oi]; qs.answered=true; if(q.picked===q.correct) qs.score++; quizPlay(false); };
+  window.__nextQ=function(){ quizState.q++; quizState.answered=false; quizPlay(false); };
+
+  window.__go=function(name){ if(name==='home')home(); else if(name==='match')matchMenu(); else if(name==='quiz')quizMenu(); };
+  document.querySelectorAll('.navbtn').forEach(function(b){ b.addEventListener('click',function(){ window.__go(b.dataset.screen); }); });
+
+  // ---------- Init ----------
+  // Called by the loader once card data (from cards.csv, or the built-in fallback) is ready.
+  window.__startApp = function(loadedCards){
+    cards = loadedCards.map(function(c){ return {term:c.term, def:c.def, foot:c.foot, check:c.check, topic:c.topic, conf:0, queue:0}; });
+    hydrateStaticIcons(document);
+    loadProgress();
+    document.getElementById('streakVal').textContent = streak;
+    home();
+  };
+})();
+
+</script>
+<script>
+// ---- Load card data from cards.csv (falls back to built-in copy) ----
+(function(){
+  var topicIndex = {};
+  TOPIC_NAMES.forEach(function(n,i){ topicIndex[n.toLowerCase().trim()] = i; });
+
+  // Minimal, robust CSV parser (handles quotes, commas, newlines inside quotes)
+  function parseCSV(text){
+    var rows=[], row=[], field='', i=0, inQ=false;
+    text = text.replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+    while(i < text.length){
+      var ch = text[i];
+      if(inQ){
+        if(ch === '"'){
+          if(text[i+1] === '"'){ field+='"'; i+=2; continue; }
+          inQ=false; i++; continue;
+        }
+        field+=ch; i++; continue;
+      } else {
+        if(ch === '"'){ inQ=true; i++; continue; }
+        if(ch === ','){ row.push(field); field=''; i++; continue; }
+        if(ch === '\n'){ row.push(field); rows.push(row); row=[]; field=''; i++; continue; }
+        field+=ch; i++; continue;
+      }
+    }
+    if(field.length || row.length){ row.push(field); rows.push(row); }
+    return rows;
+  }
+
+  function rowsToCards(rows){
+    if(!rows.length) return null;
+    // find header
+    var header = rows[0].map(function(h){ return h.toLowerCase().trim(); });
+    var iTerm = header.indexOf('term');
+    var iDef = header.indexOf('definition');
+    var iEx  = header.indexOf('example');
+    var iTop = header.indexOf('topic');
+    var iSup = header.indexOf('supplemental');
+    if(iTerm<0 || iDef<0){ return null; } // not a valid cards file
+    var out=[];
+    for(var r=1;r<rows.length;r++){
+      var row=rows[r];
+      if(!row || row.length===1 && row[0].trim()==='') continue;
+      var term=(row[iTerm]||'').trim();
+      if(!term) continue;
+      var topName=((iTop>=0?row[iTop]:'')||'').toLowerCase().trim();
+      var topic = topName in topicIndex ? topicIndex[topName] : 0;
+      var sup=((iSup>=0?row[iSup]:'')||'').toLowerCase().trim();
+      out.push({
+        term: term,
+        def: (row[iDef]||'').trim(),
+        foot: (iEx>=0 ? (row[iEx]||'').trim() : ''),
+        topic: topic,
+        check: (sup==='yes'||sup==='true'||sup==='1'||sup==='y')
+      });
+    }
+    return out.length ? out : null;
+  }
+
+  function start(cards){ window.__startApp(cards); }
+
+  // Try to fetch cards.csv (works when hosted at a link). Fall back to embedded copy.
+  try{
+    fetch('cards.csv', {cache:'no-store'})
+      .then(function(resp){ if(!resp.ok) throw new Error('no csv'); return resp.text(); })
+      .then(function(text){
+        var parsed = rowsToCards(parseCSV(text));
+        start(parsed && parsed.length ? parsed : FALLBACK_CARDS);
+      })
+      .catch(function(){ start(FALLBACK_CARDS); });
+  }catch(e){
+    start(FALLBACK_CARDS);
+  }
+})();
+</script>
+</body>
+</html>
